@@ -1,0 +1,15 @@
+# Ephemeral / machine-specific — do not commit
+cache/
+sessions/
+logs/
+scratchpad/
+audit-buffer/
+literature/
+screenshots/
+thinking/
+pids.json
+memory/durable-instructions.json
+plans/active.json
+history.db
+shadows/
+scheduled-patches/

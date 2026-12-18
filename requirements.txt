@@ -1,0 +1,6 @@
+mss
+rapidocr-onnxruntime
+requests
+numpy
+pillow
+keyboard
