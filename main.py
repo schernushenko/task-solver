@@ -44,7 +44,7 @@ class ScreenTaskApp:
         self.worker: threading.Thread | None = None
         self.closing = False
         self.topmost_var = tk.BooleanVar(value=False)
-        self.language_var = tk.StringVar(value="Python")
+        self.language_var = tk.StringVar(value="Java")
         self.font_size_var = tk.StringVar(value="30")
         self.status_var = tk.StringVar(value="Готово. Захват экрана выключен.")
         self.hotkey_handles: list[object] = []
@@ -178,14 +178,15 @@ class ScreenTaskApp:
     def _on_language_selected(self, _=None) -> None:
         language = self.language_var.get()
         with self.task_state_lock:
+            previous_language = self.capture_language
             self.capture_language = language
             last_solved_task = self.last_solved_task
             api_key = self.api_key
 
         if (
             self.closing
+            or previous_language == language
             or last_solved_task is None
-            or last_solved_task[1] == language
             or api_key is None
         ):
             return
@@ -194,6 +195,7 @@ class ScreenTaskApp:
         threading.Thread(
             target=self._solve_task,
             args=(api_key, language, last_solved_task[0]),
+            kwargs={"force": True},
             daemon=True,
             name="language-change-worker",
         ).start()
@@ -337,10 +339,11 @@ class ScreenTaskApp:
         language: str,
         recognized_text: str,
         stop_event: threading.Event | None = None,
+        force: bool = False,
     ) -> None:
         task_key = (language, " ".join(recognized_text.casefold().split()))
         with self.task_state_lock:
-            if task_key in self.solved_tasks or task_key in self.in_flight_tasks:
+            if task_key in self.in_flight_tasks or (task_key in self.solved_tasks and not force):
                 self.events.put(
                     ("status", "Повторный запрос для этой задачи и языка пропущен.")
                 )
@@ -364,6 +367,7 @@ class ScreenTaskApp:
                     threading.Thread(
                         target=self._solve_task,
                         args=(api_key, selected_language, recognized_text),
+                        kwargs={"force": True},
                         daemon=True,
                         name="language-change-worker",
                     ).start()
